@@ -1,93 +1,308 @@
-# Assignment
+# **Fiber Context Switching System in C++**
+
+1. [Introduction](#introduction)
+2. [Features](#features)
+3. [Getting Started](#getting-started)
+   - [Prerequisites](#prerequisites)
+   - [Installation](#installation)
+4. [Task 1: Basic Context Switching](#task-1-basic-context-switching)
+   - [Project Structure](#project-structure)
+   - [Features](#features-1)
+   - [Code Examples](#code-examples)
+   - [How it Works](#how-it-works)
+   - [Example Output](#example-output)
+5. [Task 2: Fiber Cass and Scheduler](#task-2-fiber-cass-and-scheduler)
+   - [Project Structure](#project-structure-1)
+   - [Features](#features-2)
+   - [Code Examples](#code-examples-1)
+   - [How it Works](#how-it-works-1)
+   - [Example Output](#example-output-1)
+6. [Task 3: Yield Functionality ](#task-3-yield-functionality)
+   - [Project Structure](#project-structure-2)
+   - [Features](#features-3)
+   - [Code Examples](#code-examples-2)
+   - [How it Works](#how-it-works-2)
+   - [Example Output](#example-output-2)
+
+--------------------
+
+## Introduction 
+
+This project demonstrates a **lightweight multitasking system** using **fibers** in C++. The implementation focuses on **context switching**, **stack management**, and **cooperative multitasking**. The project is divided into three tasks:
+
+1. **Task 1**: Basic context switching.
+2. **Task 2**: Fiber class and a round-robin scheduler.
+3. **Task 3**: Yield functionality for pausing and resuming fibers.
+
+---
+
+## **Features**
+
+### 1. Context Switching
+- Save and restore program state (instruction pointer, stack pointer, preserved registers).
+- Implemented using low-level assembly functions:
+  - **`get_context`**: Save the current execution state.
+  - **`set_context`**: Restore a previously saved execution state.
+  - **`swap_context`**: Save and immediately switch to another context.
+
+### 2. Stack Management
+- Each fiber is provided with its own stack:
+  - **4KB per stack**.
+  - Aligned to **16 bytes** for compliance with **System V x86-64 ABI**.
+  - Reserve the **Red Zone** (128 bytes below the stack pointer).
+
+### 3. Round-Robin Scheduler
+- A **Scheduler** class executes fibers in **first-in, first-out (FIFO)** order.
+- Fibers are managed using **`std::deque`**.
+
+### 4. Yield Functionality
+- Fibers can **pause execution** voluntarily using a `yield` function.
+- The scheduler resumes paused fibers at a later time.
+
+### 5. Shared Data Between Fibers
+- Fibers can access and modify shared data passed during their creation.
+- Demonstrates simple communication between tasks.
+
+---
 
 
 
-## Getting started
+## Getting Started 
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### Prerequisites
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
 
-## Add your files
+To run this project, you need the following installed on your system:
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+- A C++ compiler (e.g., GCC, Clang)
+- A terminal or command prompt for running the compiled program
 
+### Installation
+
+
+1. Clone the repository:
+   ```bash
+   git clone https://gitlab.uwe.ac.uk/f2-sara/assignment.git
+   cd Task1/Task2/Task3
+   ```
+2. Compile the source files:
+   - For Task 1:
+     ```bash
+     g++ -std=c++11 -o task1 main.cpp context.s
+     ```
+   - For Task 2:
+     ```bash
+     g++ -std=c++11 -o task2 main.cpp context.s
+     ```
+   - For Task 3:
+     ```bash
+      g++ -std=c++11 -o task3 main.cpp context.s
+     ```
+3. Run the files:
+    - For Task 1:
+     ```bash
+     ./task1
+     ```
+    - For Task 2:
+     ```bash
+     ./task2 
+     ```
+    - For Task 3:
+     ```bash
+      ./task3
+     ```
+ 
+----
+
+## Task 1: Basic Context Switching 
+
+Task 1 demonstrates the basics of context switching between two fiber-like functions (foo and goo) and the main program. Each fiber has its own isolated stack.
+
+### Project Structure
+
+The project is organized as follows:
+
+```plaintext
+project/
+│-- context.hpp        # Context structure and API declarations
+│-- context.s          # Assembly implementation of context switching
+│-- task1.cpp          # Task 1: Basic context switching
 ```
-cd existing_repo
-git remote add origin https://gitlab.uwe.ac.uk/f2-sara/assignment.git
-git branch -M main
-git push -uf origin main
+### Features
+
+- Implements context switching using the provided low-level assembly API:
+   - `get_context`: Save the current state of execution.
+   -  `set_context`: Restore and resume execution from a saved state
+- Two lightweight fiber-like functions (`foo` and `goo`) switch execution.
+- Proper **stack alignment:**
+   - Aligns stack pointers to 16 bytes
+   -  Reserve the **Red Zone** (128 bytes) for function calls.
+- Control is explicitly passed between fibers and the main program.
+
+### Code Examples
+
+#### Setting Up Contexts
+Initialize the context with the function to execute and the stack pointer:
+```c++
+foo_context.rip = reinterpret_cast<void *>(&foo);
+foo_context.rsp = sp_foo;
 ```
 
-## Integrate with your tools
+#### Switching Contexts
+Save the main context and switch to the fiber:
+```c++
+if (get_context(&main_context) == 0) {
+    set_context(&foo_context);
+}
+```
 
-- [ ] [Set up project integrations](https://gitlab.uwe.ac.uk/f2-sara/assignment/-/settings/integrations)
+### How it Works
 
-## Collaborate with your team
+- The **main function** saves its state using `get_context`.
+- Execution switches to `foo` using `set_context`.
+- `foo` prints a message and return control to `main`.
+- Main saves its state again and switches to `goo`.
+- `goo` prints a message and control returns to `main`.
+- Main prints "Both fibers have completed."
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
 
-## Test and Deploy
+### Example Output
 
-Use the built-in continuous integration in GitLab.
+![alt text](Task1.png)
+---
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Task 2: Fiber Cass and Scheduler 
 
-***
+Task 2 introduces:
+1. A **Fiber** class to encapsulate stack and context management.
+2. A **Scheduler** class to manage and execute fibers in **round-robin order.**
 
-# Editing this README
+### Project Structure
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+The project is organized as follows:
 
-## Suggestions for a good README
+```plaintext
+project/
+│-- context.hpp        # Context structure and API declarations
+│-- context.s          # Assembly implementation of context switching
+│-- main.cpp          # Task 2: Fiber class and scheduler
+│-- fiber.hpp          # Fiber class definition 
+│-- scheduler.hpp         # Scheduler class for managing fibers
+```
+### Features
+- **Fiber Class**:
+   - Encapsulates stack allocation, alignment, and context initialization.
+   - Allows fibers to access shared data passed during their creation.
+- **Round-Robin Scheduler**:
+   - A **Scheduler** class manages multiple fibers using a **FIFO queue**.
+   -  Supports spawning and running fibers in order.
+- Two lightweight fiber-like functions (`foo` and `goo`) switch execution.
+- **Shared Data**:
+   - Fibers can interact with shared data passed during their creation.
+   -  Reserve the **Red Zone** (128 bytes) for function calls.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
 
-## Name
-Choose a self-explaining name for your project.
+### Code Examples
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+#### Fiber Class
+The `Fiber` class allocates a stack, aligns it, and initializes the context:
+```c++
+Fiber(void (*func)(), void *shared_data = nullptr) {
+    stack_ = new char[4096];
+    char *sp = stack_ + 4096;
+    sp = reinterpret_cast<char *>((reinterpret_cast<uintptr_t>(sp) & -16L)) - 128;
+    context_.rip = reinterpret_cast<void *>(func);
+    context_.rsp = sp;
+    shared_data_ = shared_data;
+}
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+#### Scheduler Class
+The `Scheduler` runs fibers in FIFO order:
+```c++
+void run() {
+    while (!fibers_.empty()) {
+        current_fiber_ = fibers_.front();
+        fibers_.pop_front();
+        swap_context(&scheduler_context_, current_fiber_->get_context());
+    }
+}
+```
+#### Shared Data
+Fibers access shared data passed during creation:
+```c++
+int *data = static_cast<int *>(Scheduler::instance().current_fiber()->get_shared_data());
+```
+### How it Works
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+- Two fibers (`fiber_func1` and `fiber_func2`) are created and added to the scheduler.
+- The scheduler executes fibers one by one in round-robin order.
+- Each fiber prints its state and interacts with shared data.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Example Output
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+![alt text](Task2.png)
+---
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Task 3: Yield Functionality  
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Task 3 adds the ability for fibers to **pause execution** using `yield` and resume later. This demonstrates cooperative multitasking.
+### Project Structure
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+The project is organized as follows:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```plaintext
+project/
+│-- context.hpp        # Context structure and API declarations
+│-- context.s          # Assembly implementation of context switching
+│-- task1.cpp          # Task 1: Basic context switching
+```
+### Features
 
-## License
-For open source projects, say how it is licensed.
+- **Yield Function**:
+   - Adds a `yield` function that allows fibers to **pause execution** and return control to the scheduler.
+   -  The scheduler re-queues paused fibers and resumes them later.
+- **Resumption of Execution**:.
+   - Fibers resume execution exactly where they paused.
+- **Shared Data Demonstration**:
+   - Fibers interact with shared data, demonstrating updates before and after yielding.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### Code Examples
+
+#### Yield Function
+The `yield` function pauses execution and returns control to the scheduler:
+```c++
+void yield() {
+    if (current_fiber_) {
+        fibers_.push_back(current_fiber_);
+        swap_context(current_fiber_->get_context(), &scheduler_context_);
+    }
+}
+```
+
+#### Fiber Function with Yield
+Fiber 1 yields after modifying shared data:
+```c++
+void fiber_func1() {
+    std::cout << "Fiber 1: Value before yield = " << *data << std::endl;
+    (*data)++;
+    yield();
+    std::cout << "Fiber 1 resumed: Value = " << *data << std::endl;
+    fiber_exit();
+}
+```
+
+### How it Works
+
+- **Fiber 1** starts execution, modifies shared data, and calls yield to pause.
+- The scheduler resumes **Fiber 2**, which prints the shared data.
+- The scheduler then resumes **Fiber 1**, which continues execution from where it paused.
+
+
+
+### Example Output
+
+![alt text](Task3.png)
+---
