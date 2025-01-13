@@ -11,7 +11,7 @@
    - [Code Examples](#code-examples)
    - [How it Works](#how-it-works)
    - [Example Output](#example-output)
-5. [Task 2: Fiber Cass and Scheduler](#task-2-fiber-cass-and-scheduler)
+5. [Task 2: Fiber Class and Scheduler](#task-2-fiber-class-and-scheduler)
    - [Project Structure](#project-structure-1)
    - [Features](#features-2)
    - [Code Examples](#code-examples-1)
@@ -53,7 +53,7 @@ This project demonstrates a **lightweight multitasking system** using **fibers**
 
 ### 3. Round-Robin Scheduler
 - A **Scheduler** class executes fibers in **first-in, first-out (FIFO)** order.
-- Fibers are managed using **`std::deque`**.
+- Fibers are managed using **std::** .
 
 ### 4. Yield Functionality
 - Fibers can **pause execution** voluntarily using a `yield` function.
@@ -90,27 +90,51 @@ To run this project, you need the following installed on your system:
      ```bash
      g++ -std=c++11 -o task1 main.cpp context.s
      ```
+     - For Testing:
+         ```bash
+         g++ -std=c++11 -o test_task1 test_task1.cpp simpletest.o context.s
+         ```
    - For Task 2:
      ```bash
      g++ -std=c++11 -o task2 main.cpp context.s
      ```
+      - For Testing:
+         ```bash
+         g++ -std=c++11 -o test_task2 test_task2.cpp simpletest.o context.s
+         ```
    - For Task 3:
      ```bash
       g++ -std=c++11 -o task3 main.cpp context.s
      ```
+      - For Testing:
+         ```bash
+         g++ -std=c++11 -o test_task3 test_task3.cpp simpletest.o context.s
+         ```
 3. Run the files:
     - For Task 1:
-     ```bash
-     ./task1
-     ```
+      ```bash
+      ./task1
+      ```
+      - For Testing:
+         ```bash
+         ./test_task1
+         ```
     - For Task 2:
-     ```bash
-     ./task2 
-     ```
+      ```bash
+      ./task2 
+      ```
+      - For Testing:
+         ```bash
+         ./test_task2
+         ```
     - For Task 3:
-     ```bash
-      ./task3
-     ```
+      ```bash
+         ./task3
+      ```
+      - For Testing:
+         ```bash
+         ./test_task3
+         ```
  
 ----
 
@@ -171,7 +195,7 @@ if (get_context(&main_context) == 0) {
 ![alt text](Task1.png)
 ---
 
-## Task 2: Fiber Cass and Scheduler 
+## Task 2: Fiber Class and Scheduler 
 
 Task 2 introduces:
 1. A **Fiber** class to encapsulate stack and context management.
@@ -185,9 +209,10 @@ The project is organized as follows:
 project/
 │-- context.hpp        # Context structure and API declarations
 │-- context.s          # Assembly implementation of context switching
-│-- main.cpp          # Task 2: Fiber class and scheduler
+│-- main.cpp           # Task 2: Fiber class and scheduler
 │-- fiber.hpp          # Fiber class definition 
-│-- scheduler.hpp         # Scheduler class for managing fibers
+│-- scheduler.hpp      # Scheduler class for managing fibers
+|-- test_task2.cpp     # Testing
 ```
 ### Features
 - **Fiber Class**:
@@ -226,6 +251,7 @@ void run() {
         fibers_.pop_front();
         swap_context(&scheduler_context_, current_fiber_->get_context());
     }
+    current_fiber_ = nullptr;
 }
 ```
 #### Shared Data
@@ -235,7 +261,7 @@ int *data = static_cast<int *>(Scheduler::instance().current_fiber()->get_shared
 ```
 ### How it Works
 
-- Two fibers (`fiber_func1` and `fiber_func2`) are created and added to the scheduler.
+- Two fibers (`foo` and `goo`) are created and added to the scheduler.
 - The scheduler executes fibers one by one in round-robin order.
 - Each fiber prints its state and interacts with shared data.
 
@@ -245,7 +271,35 @@ int *data = static_cast<int *>(Scheduler::instance().current_fiber()->get_shared
 ![alt text](Task2.png)
 ---
 
+### Testing 
 
+For Task 2, the tests focus on verifying the functionality of the Fiber class and the Scheduler class. The goal is to ensure that the scheduler can manage multiple fibers, execute them in a round-robin fashion, and handle various scenarios such as an empty queue and large numbers of fibers.
+
+#### Code Examples
+##### Empty Scheduler Queue
+This test ensures that the scheduler can handle an empty queue without crashing. It verifies that the scheduler correctly identifies that there are no fibers to run and exits gracefully.
+
+```c
+DEFINE_TEST(Task2_EmptyQueue) {
+    Scheduler::instance().run();
+    TEST_MESSAGE(true, "Scheduler handled empty queue correctly.");
+}
+```
+##### Stress Test with Large Number of Fibers
+```c
+DEFINE_TEST(Task2_StressTest) {
+    for (int i = 0; i < 1000; ++i) {
+        Scheduler::instance().spawn(new Fiber(&simple_function));
+    }
+    Scheduler::instance().run();
+    TEST_MESSAGE(true, "Stress test completed successfully.");
+}
+```
+##### Example Output
+
+![alt text](Test2.png)
+![alt text](Testt2.png)
+---
 ## Task 3: Yield Functionality  
 
 Task 3 adds the ability for fibers to **pause execution** using `yield` and resume later. This demonstrates cooperative multitasking.
@@ -255,10 +309,14 @@ The project is organized as follows:
 
 ```plaintext
 project/
-│-- context.hpp        # Context structure and API declarations
-│-- context.s          # Assembly implementation of context switching
-│-- task1.cpp          # Task 1: Basic context switching
+│-- context.hpp       
+│-- context.s          
+│- main.cpp          
+│-- fiber.h         
+│-- scheduler.h
+|-- test_task3.cpp         
 ```
+
 ### Features
 
 - **Yield Function**:
@@ -281,19 +339,63 @@ void yield() {
     }
 }
 ```
-
+```c++ 
+inline void yield() {
+    Scheduler::instance().yield();
+}
+```
 #### Fiber Function with Yield
 Fiber 1 yields after modifying shared data:
 ```c++
 void fiber_func1() {
+    std::cout << "Fiber 1 started" << std::endl;
+
+    // Access shared data
+    int *data = static_cast<int *>(Scheduler::instance().current_fiber()->get_shared_data());
+
     std::cout << "Fiber 1: Value before yield = " << *data << std::endl;
-    (*data)++;
-    yield();
+    (*data)++;  // Increment shared data
+
+    yield();  // Yield control back to the scheduler
+
     std::cout << "Fiber 1 resumed: Value = " << *data << std::endl;
-    fiber_exit();
+    fiber_exit();  // Fiber 1 completes
 }
 ```
+```c++
+void fiber_func2() {
+    std::cout << "Fiber 2 started" << std::endl;
 
+    // Access shared data
+    int *data = static_cast<int *>(Scheduler::instance().current_fiber()->get_shared_data());
+
+    std::cout << "Fiber 2: Value = " << *data << std::endl;
+
+    fiber_exit();  // Fiber 2 completes
+}
+```
+```c++
+int main() {
+    std::cout << "Entered main" << std::endl;
+
+    int shared_data = 10;  // Shared data between fibers
+
+    // Create fibers
+    Fiber *fiber1 = new Fiber(&fiber_func1, &shared_data);
+    Fiber *fiber2 = new Fiber(&fiber_func2, &shared_data);
+
+    // Add fibers to the scheduler
+    spawn(fiber1);
+    spawn(fiber2);
+
+    // Run the scheduler
+    run_scheduler();
+
+    std::cout << "All fibers completed" << std::endl;
+
+    return 0;
+}
+```
 ### How it Works
 
 - **Fiber 1** starts execution, modifies shared data, and calls yield to pause.
@@ -305,4 +407,50 @@ void fiber_func1() {
 ### Example Output
 
 ![alt text](Task3.png)
+---
+
+### Testing 
+
+For Task 3, the tests focus on verifying the yield functionality. The goal is to ensure that fibers can pause execution using yield and resume from the exact point they left off. The tests cover various scenarios, including nested yield calls, frequent yields, and shared data modification across multiple yields.
+
+#### Code Examples
+##### Nested Yield Calls
+
+```c
+DEFINE_TEST(Task3_NestedYield) {
+    Scheduler::instance().spawn(new Fiber(&nested_yield_fiber));
+    Scheduler::instance().run();
+    TEST_MESSAGE(true, "Nested yield test passed.");
+}
+```
+##### Frequent Yields
+This test creates a fiber that calls yield frequently to verify that the scheduler can handle frequent context switches efficiently.
+
+```c
+DEFINE_TEST(Task3_FrequentYield) {
+    Scheduler::instance().spawn(new Fiber(&frequent_yield_fiber));
+    Scheduler::instance().run();
+    TEST_MESSAGE(true, "Frequent yield test completed successfully.");
+}
+```
+
+##### Shared Data Modification with Yield
+This test verifies that fibers can correctly modify shared data across multiple yields. It ensures that the scheduler maintains the correct state of shared data and that fibers can safely interact with it.
+
+```c
+DEFINE_TEST(Task3_SharedData) {
+    shared_data = 1;
+    Scheduler::instance().spawn(new Fiber(&test_fiber1, &shared_data));
+    Scheduler::instance().spawn(new Fiber(&test_fiber3, &shared_data));
+
+    Scheduler::instance().run();
+
+    // Expected shared_data = ((1 + 1 + 1) * 2) = 6
+    TEST_EQ(shared_data, 6);
+}
+```
+##### Example Output
+
+![alt text](Test3.png)
+
 ---

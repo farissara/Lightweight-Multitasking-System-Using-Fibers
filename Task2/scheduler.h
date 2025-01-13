@@ -16,7 +16,9 @@ public:
     void spawn(Fiber *fiber) {
         fibers_.push_back(fiber);
     }
-
+    Context *get_scheduler_context() {
+        return &scheduler_context_;
+    }
     void run() {
         while (!fibers_.empty()) {
             current_fiber_ = fibers_.front();

@@ -1,40 +1,34 @@
-#ifndef FIBER_H
-#define FIBER_H
-
+#pragma once
 #include "context.hpp"
+#include <cstdint>  // For uintptr_t
 
 class Fiber {
-private:
-    Context context_;
-    char *stack_;
-    void *shared_data_;
-
 public:
     Fiber(void (*func)(), void *shared_data = nullptr) {
-        stack_ = new char[4096];  // Allocate 4KB stack
-        char *sp = stack_ + 4096;
+        // Allocate 4KB stack
+        stack_ = new char[4096];
+        char *sp = stack_ + 4096;  // Set the stack pointer to the top of the stack
 
-        // Align stack to 16 bytes and reserve Red Zone
+        // Align the stack to 16 bytes (per ABI requirements)
         sp = reinterpret_cast<char *>((reinterpret_cast<uintptr_t>(sp) & -16L));
-        sp -= 128;
+        sp -= 128;  // Reserve space for the Red Zone
 
-        // Initialize fiber context
-        context_.rip = reinterpret_cast<void *>(func);
-        context_.rsp = sp;
+        // Set up the fiber context
+        context_.rip = reinterpret_cast<void *>(func);  // Function pointer
+        context_.rsp = sp;  // Stack pointer
         shared_data_ = shared_data;
     }
 
     ~Fiber() {
-        delete[] stack_;
+        delete[] stack_;  // Free the stack memory
     }
 
-    Context *get_context() {
-        return &context_;
-    }
+    Context *get_context() { return &context_; }
 
-    void *get_shared_data() {
-        return shared_data_;
-    }
+    void *get_shared_data() { return shared_data_; }
+
+private:
+    char *stack_;  // Fiber stack
+    Context context_;  // Fiber context
+    void *shared_data_;  // Pointer to shared data
 };
-
-#endif

@@ -2,7 +2,7 @@
 #define FIBER_H
 
 #include "context.hpp"
-
+#include <cstdint>
 class Fiber {
 private:
     Context context_;
