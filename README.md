@@ -17,12 +17,14 @@
    - [Code Examples](#code-examples-1)
    - [How it Works](#how-it-works-1)
    - [Example Output](#example-output-1)
+   - [Testing](#testing)
 6. [Task 3: Yield Functionality ](#task-3-yield-functionality)
    - [Project Structure](#project-structure-2)
    - [Features](#features-3)
    - [Code Examples](#code-examples-2)
    - [How it Works](#how-it-works-2)
    - [Example Output](#example-output-2)
+   - [Testing](#testing-1)
 
 --------------------
 
